@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">HOGNET clean vector logo</title>
+  <desc id="desc">A minimal botanical network mark inspired by hogweed: one main connected cluster and three detached clusters.</desc>
+  <defs>
+    <style>
+      .stem { stroke: #6B8E5A; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .stem-soft { stroke: #A8C686; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; fill: none; opacity: .72; }
+      .node { fill: #6B8E5A; }
+      .node-soft { fill: #C7D0C4; opacity: .92; }
+      .node-ring { fill: #F8FAF7; stroke: #6B8E5A; stroke-width: 5; }
+      .node-ring-soft { fill: #F8FAF7; stroke: #C7D0C4; stroke-width: 5; opacity: .92; }
+    </style>
+  </defs>
+
+  <!-- Detached clusters -->
+  <g id="detached-clusters">
+    <g id="cluster-top-left" opacity="0.95">
+      <path class="stem-soft" d="M142 230 L190 250 L226 226 M190 250 L174 306 M174 306 L180 358"/>
+      <circle class="node-soft" cx="142" cy="230" r="18"/>
+      <circle class="node-soft" cx="190" cy="250" r="13"/>
+      <circle class="node-soft" cx="226" cy="226" r="18"/>
+      <circle class="node-soft" cx="180" cy="358" r="18"/>
+    </g>
+
+    <g id="cluster-top-right" opacity="0.95">
+      <path class="stem-soft" d="M780 132 L820 196 L876 186 M820 196 L806 248 M806 248 L786 298"/>
+      <circle class="node-soft" cx="780" cy="132" r="18"/>
+      <circle class="node-soft" cx="820" cy="196" r="13"/>
+      <circle class="node-soft" cx="876" cy="186" r="18"/>
+      <circle class="node-soft" cx="786" cy="298" r="18"/>
+    </g>
+
+    <g id="cluster-bottom-right" opacity="0.95">
+      <path class="stem-soft" d="M842 784 L890 760 L925 706 M890 760 L924 816 M890 760 L830 780"/>
+      <circle class="node-soft" cx="842" cy="784" r="18"/>
+      <circle class="node-soft" cx="890" cy="760" r="13"/>
+      <circle class="node-ring-soft" cx="925" cy="706" r="18"/>
+      <circle class="node-soft" cx="924" cy="816" r="18"/>
+    </g>
+
+    <g id="cluster-bottom-left" opacity="0.95">
+      <path class="stem-soft" d="M102 744 L144 790 L200 782 M144 790 L128 838 M128 838 L102 870"/>
+      <circle class="node-soft" cx="102" cy="744" r="18"/>
+      <circle class="node-soft" cx="144" cy="790" r="13"/>
+      <circle class="node-soft" cx="200" cy="782" r="18"/>
+      <circle class="node-soft" cx="102" cy="870" r="18"/>
+    </g>
+  </g>
+
+  <!-- Main hogweed/network cluster -->
+  <g id="main-cluster">
+    <!-- trunk -->
+    <path class="stem" d="M512 894 L512 712 L526 664"/>
+
+    <!-- primary branches -->
+    <path class="stem" d="M526 664 L356 654 L250 638 L172 644"/>
+    <path class="stem" d="M526 664 L392 534 L300 478 L234 462"/>
+    <path class="stem" d="M526 664 L420 470 L346 292"/>
+    <path class="stem" d="M526 664 L518 492 L488 370 L432 222"/>
+    <path class="stem" d="M526 664 L602 502 L650 338 L642 226"/>
+    <path class="stem" d="M526 664 L674 600 L790 558 L872 478"/>
+    <path class="stem" d="M526 664 L702 662 L790 690 L842 668"/>
+
+    <!-- secondary branches left/bottom -->
+    <path class="stem" d="M250 638 L212 692 M250 638 L304 714"/>
+    <path class="stem" d="M300 478 L254 406 M300 478 L206 520"/>
+    <path class="stem" d="M392 534 L386 410"/>
+    <path class="stem" d="M420 470 L442 316"/>
+    <path class="stem" d="M488 370 L544 260"/>
+    <path class="stem" d="M488 370 L410 262"/>
+
+    <!-- secondary branches top/right -->
+    <path class="stem" d="M518 492 L566 398"/>
+    <path class="stem" d="M602 502 L686 426 L742 328"/>
+    <path class="stem" d="M602 502 L592 384"/>
+    <path class="stem" d="M674 600 L718 504"/>
+    <path class="stem" d="M790 558 L846 604"/>
+    <path class="stem" d="M790 558 L820 492"/>
+    <path class="stem" d="M702 662 L748 642"/>
+
+    <!-- intentionally broken branch to show fragmentation -->
+    <path class="stem" d="M674 600 L716 578"/>
+
+    <!-- main nodes -->
+    <circle class="node" cx="526" cy="664" r="23"/>
+    <circle class="node" cx="512" cy="712" r="13"/>
+    <circle class="node" cx="512" cy="894" r="16"/>
+
+    <circle class="node" cx="356" cy="654" r="13"/>
+    <circle class="node" cx="250" cy="638" r="13"/>
+    <circle class="node-ring" cx="172" cy="644" r="18"/>
+    <circle class="node" cx="212" cy="692" r="15"/>
+    <circle class="node" cx="304" cy="714" r="15"/>
+
+    <circle class="node" cx="392" cy="534" r="13"/>
+    <circle class="node" cx="300" cy="478" r="13"/>
+    <circle class="node" cx="234" cy="462" r="16"/>
+    <circle class="node" cx="254" cy="406" r="15"/>
+    <circle class="node" cx="206" cy="520" r="15"/>
+    <circle class="node-ring" cx="386" cy="410" r="18"/>
+
+    <circle class="node" cx="420" cy="470" r="12"/>
+    <circle class="node" cx="346" cy="292" r="15"/>
+    <circle class="node" cx="442" cy="316" r="16"/>
+
+    <circle class="node" cx="488" cy="370" r="12"/>
+    <circle class="node" cx="432" cy="222" r="17"/>
+    <circle class="node" cx="544" cy="260" r="17"/>
+    <circle class="node-ring" cx="410" cy="262" r="18"/>
+
+    <circle class="node" cx="518" cy="492" r="13"/>
+    <circle class="node" cx="566" cy="398" r="18"/>
+
+    <circle class="node" cx="602" cy="502" r="13"/>
+    <circle class="node" cx="650" cy="338" r="13"/>
+    <circle class="node" cx="642" cy="226" r="17"/>
+    <circle class="node-ring" cx="592" cy="384" r="18"/>
+    <circle class="node-ring" cx="742" cy="328" r="18"/>
+
+    <circle class="node" cx="674" cy="600" r="13"/>
+    <circle class="node" cx="790" cy="558" r="13"/>
+    <circle class="node" cx="872" cy="478" r="17"/>
+    <circle class="node-ring" cx="718" cy="504" r="18"/>
+    <circle class="node-ring" cx="820" cy="492" r="18"/>
+
+    <circle class="node" cx="702" cy="662" r="13"/>
+    <circle class="node" cx="790" cy="690" r="13"/>
+    <circle class="node" cx="842" cy="668" r="15"/>
+    <circle class="node-ring" cx="748" cy="642" r="18"/>
+  </g>
+</svg>

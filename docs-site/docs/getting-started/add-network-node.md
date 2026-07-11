@@ -24,6 +24,15 @@ and stores usable capabilities locally.
 Compact v2 invites can carry node endpoint hints. When you accept a valid invite, HOGNET can import
 the inviter and merge valid node descriptors into your local node pool.
 
+## Share Through Trusted Contacts
+
+After a client has a valid node descriptor, that descriptor can spread through trusted contacts by
+node gossip. Contacts do not need to trust the node operator; they verify the descriptor signature
+and decide locally whether to keep it as a route candidate.
+
+This is intentionally not a global registry. The node reaches other clients through invites, contact
+exchange, and trusted-contact sync.
+
 ## Node Trust
 
 Adding a node does not mean trusting the operator with message contents. Nodes see encrypted payloads

@@ -123,6 +123,10 @@ In the HOGNET client:
 3. Add `https://node.example.com`.
 4. Wait for the client to fetch and verify `/node-descriptor`.
 
+After the descriptor is stored by a client, it can spread to trusted contacts through node gossip.
+This makes the node discoverable without a central directory while keeping trust decisions local to
+each client.
+
 ## Upgrade
 
 Run the installer again:

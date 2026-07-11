@@ -221,8 +221,22 @@ jobs:
           if-no-files-found: error
 
   build-relay-linux-musl:
-    name: Build Relay Linux musl
-    runs-on: ubuntu-latest
+    name: Build Relay Linux musl (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+            linker_env: CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER
+            cc_env: CC_x86_64_unknown_linux_musl
+            artifact: hognet-relay-x86_64-unknown-linux-musl
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            linker_env: CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER
+            cc_env: CC_aarch64_unknown_linux_musl
+            artifact: hognet-relay-aarch64-unknown-linux-musl
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -236,38 +250,42 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.93.0
-          targets: x86_64-unknown-linux-musl
+          targets: ${{ matrix.target }}
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          key: relay-linux-musl
+          key: relay-linux-musl-${{ matrix.target }}
 
       - name: Build relay
         env:
-          CC_x86_64_unknown_linux_musl: musl-gcc
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          CARGO_TARGET_DIR: target-musl
+          TARGET: ${{ matrix.target }}
+          LINKER_ENV: ${{ matrix.linker_env }}
+          CC_ENV: ${{ matrix.cc_env }}
         run: |
-          CARGO_TARGET_DIR=target-musl cargo build \
+          export "$LINKER_ENV=musl-gcc"
+          export "$CC_ENV=musl-gcc"
+          cargo build \
             -p hognet-relay \
             --release \
-            --target x86_64-unknown-linux-musl
+            --target "$TARGET"
 
       - name: Package relay
+        env:
+          TARGET: ${{ matrix.target }}
+          ARTIFACT: ${{ matrix.artifact }}
         run: |
-          test -x target-musl/x86_64-unknown-linux-musl/release/hognet-relay
-          mkdir -p dist/hognet-relay-x86_64-unknown-linux-musl
-          cp target-musl/x86_64-unknown-linux-musl/release/hognet-relay \
-            dist/hognet-relay-x86_64-unknown-linux-musl/
-          tar -C dist \
-            -czf dist/hognet-relay-x86_64-unknown-linux-musl.tar.gz \
-            hognet-relay-x86_64-unknown-linux-musl
+          test -x "target-musl/$TARGET/release/hognet-relay"
+          mkdir -p "dist/$ARTIFACT"
+          cp "target-musl/$TARGET/release/hognet-relay" "dist/$ARTIFACT/"
+          tar -C dist -czf "dist/$ARTIFACT.tar.gz" "$ARTIFACT"
 
       - name: Upload relay artifact
         uses: actions/upload-artifact@v7
         with:
-          name: hognet-relay-x86_64-unknown-linux-musl
-          path: dist/hognet-relay-x86_64-unknown-linux-musl.tar.gz
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.tar.gz
           if-no-files-found: error
 
   publish:

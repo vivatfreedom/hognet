@@ -1,0 +1,15 @@
+.git
+.github
+target
+target-musl
+**/target
+apps/mobile/build
+apps/mobile/.dart_tool
+apps/mobile/linux/flutter/ephemeral
+docs-site/site
+docs/superpowers
+**/android/key.properties
+**/android/*.jks
+**/android/app/*.jks
+*.log
+*.tmp

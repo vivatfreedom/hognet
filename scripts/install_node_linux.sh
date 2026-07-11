@@ -87,112 +87,132 @@ reject_systemd_unsafe() {
   esac
 }
 
-while (($#)); do
-  case "$1" in
-    --endpoint)
-      [[ $# -ge 2 ]] || die "--endpoint requires a URL"
-      PUBLIC_ENDPOINT="$2"
-      shift 2
+asset_name_for_platform() {
+  local system="$1"
+  local machine="$2"
+
+  case "$system:$machine" in
+    Linux:x86_64 | Linux:amd64)
+      printf '%s\n' "hognet-relay-x86_64-unknown-linux-musl.tar.gz"
       ;;
-    --listen)
-      [[ $# -ge 2 ]] || die "--listen requires an address"
-      LISTEN="$2"
-      shift 2
-      ;;
-    --version)
-      [[ $# -ge 2 ]] || die "--version requires a release tag"
-      VERSION="$2"
-      shift 2
-      ;;
-    --repo)
-      [[ $# -ge 2 ]] || die "--repo requires OWNER/REPO"
-      REPO="$2"
-      shift 2
-      ;;
-    --download-url)
-      [[ $# -ge 2 ]] || die "--download-url requires a URL"
-      DOWNLOAD_URL="$2"
-      shift 2
-      ;;
-    --binary)
-      [[ $# -ge 2 ]] || die "--binary requires a path"
-      LOCAL_BINARY="$(absolute_path "$2")"
-      shift 2
-      ;;
-    --force-config)
-      FORCE_CONFIG=1
-      shift
-      ;;
-    --no-start)
-      START_SERVICE=0
-      shift
-      ;;
-    --allow-http)
-      ALLOW_HTTP_ENDPOINT=1
-      shift
-      ;;
-    -h | --help)
-      usage
-      exit 0
+    Linux:aarch64 | Linux:arm64)
+      printf '%s\n' "hognet-relay-aarch64-unknown-linux-musl.tar.gz"
       ;;
     *)
-      die "unknown option: $1"
+      printf 'unsupported platform: %s:%s. Supported platforms: Linux x86_64, Linux arm64/aarch64\n' \
+        "$system" "$machine" >&2
+      return 1
       ;;
   esac
-done
+}
 
-PUBLIC_ENDPOINT="${PUBLIC_ENDPOINT%/}"
-BIN_DIR="$INSTALL_PREFIX/bin"
-BINARY_PATH="$BIN_DIR/hognet-relay"
-CONFIG_FILE="$CONFIG_DIR/config.json"
-ENV_FILE="$CONFIG_DIR/env"
-UNIT_FILE="/etc/systemd/system/$SERVICE_NAME.service"
-DATABASE_PATH="$DATA_DIR/hognet-relay.sqlite3"
-ASSET_NAME="hognet-relay-x86_64-unknown-linux-musl.tar.gz"
+parse_args() {
+  while (($#)); do
+    case "$1" in
+      --endpoint)
+        [[ $# -ge 2 ]] || die "--endpoint requires a URL"
+        PUBLIC_ENDPOINT="$2"
+        shift 2
+        ;;
+      --listen)
+        [[ $# -ge 2 ]] || die "--listen requires an address"
+        LISTEN="$2"
+        shift 2
+        ;;
+      --version)
+        [[ $# -ge 2 ]] || die "--version requires a release tag"
+        VERSION="$2"
+        shift 2
+        ;;
+      --repo)
+        [[ $# -ge 2 ]] || die "--repo requires OWNER/REPO"
+        REPO="$2"
+        shift 2
+        ;;
+      --download-url)
+        [[ $# -ge 2 ]] || die "--download-url requires a URL"
+        DOWNLOAD_URL="$2"
+        shift 2
+        ;;
+      --binary)
+        [[ $# -ge 2 ]] || die "--binary requires a path"
+        LOCAL_BINARY="$(absolute_path "$2")"
+        shift 2
+        ;;
+      --force-config)
+        FORCE_CONFIG=1
+        shift
+        ;;
+      --no-start)
+        START_SERVICE=0
+        shift
+        ;;
+      --allow-http)
+        ALLOW_HTTP_ENDPOINT=1
+        shift
+        ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      *)
+        die "unknown option: $1"
+        ;;
+    esac
+  done
+}
 
-if [[ "$(id -u)" -ne 0 ]]; then
-  die "run this installer as root, for example: sudo $0 --endpoint https://node.example.com"
-fi
+initialize_paths() {
+  PUBLIC_ENDPOINT="${PUBLIC_ENDPOINT%/}"
+  BIN_DIR="$INSTALL_PREFIX/bin"
+  BINARY_PATH="$BIN_DIR/hognet-relay"
+  CONFIG_FILE="$CONFIG_DIR/config.json"
+  ENV_FILE="$CONFIG_DIR/env"
+  UNIT_FILE="/etc/systemd/system/$SERVICE_NAME.service"
+  DATABASE_PATH="$DATA_DIR/hognet-relay.sqlite3"
+  ASSET_NAME="$(asset_name_for_platform "$(uname -s)" "$(uname -m)")"
+}
 
-[[ -n "$PUBLIC_ENDPOINT" ]] || die "--endpoint is required"
-case "$PUBLIC_ENDPOINT" in
-  https://*) ;;
-  http://*)
-    [[ "$ALLOW_HTTP_ENDPOINT" -eq 1 ]] ||
-      die "public endpoints must use HTTPS; pass --allow-http only for lab deployments"
-    ;;
-  *) die "--endpoint must start with https://" ;;
-esac
+validate_inputs() {
+  if [[ "$(id -u)" -ne 0 ]]; then
+    die "run this installer as root, for example: sudo $0 --endpoint https://node.example.com"
+  fi
 
-case "$LISTEN" in
-  *:*) ;;
-  *) die "--listen must be an address with a port, for example 127.0.0.1:8984" ;;
-esac
+  [[ -n "$PUBLIC_ENDPOINT" ]] || die "--endpoint is required"
+  case "$PUBLIC_ENDPOINT" in
+    https://*) ;;
+    http://*)
+      [[ "$ALLOW_HTTP_ENDPOINT" -eq 1 ]] ||
+        die "public endpoints must use HTTPS; pass --allow-http only for lab deployments"
+      ;;
+    *) die "--endpoint must start with https://" ;;
+  esac
 
-case "$(uname -s):$(uname -m)" in
-  Linux:x86_64 | Linux:amd64) ;;
-  *) die "this installer currently supports Linux x86_64 only" ;;
-esac
+  case "$LISTEN" in
+    *:*) ;;
+    *) die "--listen must be an address with a port, for example 127.0.0.1:8984" ;;
+  esac
 
-reject_json_unsafe "public endpoint" "$PUBLIC_ENDPOINT"
-reject_json_unsafe "listen address" "$LISTEN"
-reject_json_unsafe "database path" "$DATABASE_PATH"
-reject_systemd_unsafe "service name" "$SERVICE_NAME"
-reject_systemd_unsafe "run user" "$RUN_USER"
-reject_systemd_unsafe "run group" "$RUN_GROUP"
-reject_systemd_unsafe "binary path" "$BINARY_PATH"
-reject_systemd_unsafe "config path" "$CONFIG_FILE"
-reject_systemd_unsafe "data directory" "$DATA_DIR"
+  reject_json_unsafe "public endpoint" "$PUBLIC_ENDPOINT"
+  reject_json_unsafe "listen address" "$LISTEN"
+  reject_json_unsafe "database path" "$DATABASE_PATH"
+  reject_systemd_unsafe "service name" "$SERVICE_NAME"
+  reject_systemd_unsafe "run user" "$RUN_USER"
+  reject_systemd_unsafe "run group" "$RUN_GROUP"
+  reject_systemd_unsafe "binary path" "$BINARY_PATH"
+  reject_systemd_unsafe "config path" "$CONFIG_FILE"
+  reject_systemd_unsafe "data directory" "$DATA_DIR"
 
-require_command install
-require_command systemctl
+  require_command install
+  require_command systemctl
 
-if [[ -n "$LOCAL_BINARY" ]]; then
-  [[ -x "$LOCAL_BINARY" ]] || die "--binary must point to an executable hognet-relay binary"
-else
-  require_command curl
-  require_command tar
-fi
+  if [[ -n "$LOCAL_BINARY" ]]; then
+    [[ -x "$LOCAL_BINARY" ]] || die "--binary must point to an executable hognet-relay binary"
+  else
+    require_command curl
+    require_command tar
+  fi
+}
 
 ensure_user() {
   if ! getent group "$RUN_GROUP" >/dev/null; then
@@ -367,6 +387,7 @@ HOGNET network node installed.
 
 Service:         $SERVICE_NAME
 Binary:          $BINARY_PATH
+Release asset:   $ASSET_NAME
 Config:          $CONFIG_FILE
 Data directory:  $DATA_DIR
 Local listen:    http://$LISTEN
@@ -387,10 +408,19 @@ $CONFIG_FILE only if this node should provide WebRTC media fallback.
 INFO
 }
 
-ensure_user
-install_directories
-install_binary
-write_config
-write_systemd_unit
-start_service
-print_summary
+main() {
+  parse_args "$@"
+  initialize_paths
+  validate_inputs
+  ensure_user
+  install_directories
+  install_binary
+  write_config
+  write_systemd_unit
+  start_service
+  print_summary
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

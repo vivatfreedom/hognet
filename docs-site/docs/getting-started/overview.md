@@ -31,6 +31,18 @@ If someone invited you:
 2. Paste or scan the invite.
 3. Let the client import the inviter and node hints from the invite.
 
+## Run Your First Network Node
+
+If you want to host your own infrastructure, start with the
+[node quickstart](../node-operator/quickstart.md). It installs the network node binary, creates a
+systemd service, and prints the endpoint you can add in the client.
+
+For a manual production setup with reverse proxy, TLS, configuration, and troubleshooting notes, use
+[Deploy a Network Node](../node-operator/deploy-network-node.md).
+
+After the node is reachable, add it from the client using
+[Add a Network Node](add-network-node.md).
+
 ## Security Model In One Sentence
 
 Trust comes from cryptographic identities and local contact decisions, not from a central account

@@ -93,10 +93,10 @@ asset_name_for_platform() {
 
   case "$system:$machine" in
     Linux:x86_64 | Linux:amd64)
-      printf '%s\n' "hognet-relay-x86_64-unknown-linux-musl.tar.gz"
+      printf '%s\n' "hognet-relay-x86_64-unknown-linux-gnu.tar.gz"
       ;;
     Linux:aarch64 | Linux:arm64)
-      printf '%s\n' "hognet-relay-aarch64-unknown-linux-musl.tar.gz"
+      printf '%s\n' "hognet-relay-aarch64-unknown-linux-gnu.tar.gz"
       ;;
     *)
       printf 'unsupported platform: %s:%s. Supported platforms: Linux x86_64, Linux arm64/aarch64\n' \

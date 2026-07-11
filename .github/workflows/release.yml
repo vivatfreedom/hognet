@@ -220,31 +220,27 @@ jobs:
           path: dist/hognet-android-arm64-x86_64.apk
           if-no-files-found: error
 
-  build-relay-linux-musl:
-    name: Build Relay Linux musl (${{ matrix.target }})
+  build-relay-linux:
+    name: Build Relay Linux (${{ matrix.target }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target: x86_64-unknown-linux-musl
+          - target: x86_64-unknown-linux-gnu
             runner: ubuntu-latest
-            linker_env: CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER
-            cc_env: CC_x86_64_unknown_linux_musl
-            artifact: hognet-relay-x86_64-unknown-linux-musl
-          - target: aarch64-unknown-linux-musl
+            artifact: hognet-relay-x86_64-unknown-linux-gnu
+          - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
-            linker_env: CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER
-            cc_env: CC_aarch64_unknown_linux_musl
-            artifact: hognet-relay-aarch64-unknown-linux-musl
+            artifact: hognet-relay-aarch64-unknown-linux-gnu
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Install musl build dependencies
+      - name: Install relay build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y musl-tools
+          sudo apt-get install -y cmake pkg-config
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -255,17 +251,13 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          key: relay-linux-musl-${{ matrix.target }}
+          key: relay-linux-${{ matrix.target }}
 
       - name: Build relay
         env:
-          CARGO_TARGET_DIR: target-musl
+          CARGO_TARGET_DIR: target-relay
           TARGET: ${{ matrix.target }}
-          LINKER_ENV: ${{ matrix.linker_env }}
-          CC_ENV: ${{ matrix.cc_env }}
         run: |
-          export "$LINKER_ENV=musl-gcc"
-          export "$CC_ENV=musl-gcc"
           cargo build \
             -p hognet-relay \
             --release \
@@ -276,9 +268,9 @@ jobs:
           TARGET: ${{ matrix.target }}
           ARTIFACT: ${{ matrix.artifact }}
         run: |
-          test -x "target-musl/$TARGET/release/hognet-relay"
+          test -x "target-relay/$TARGET/release/hognet-relay"
           mkdir -p "dist/$ARTIFACT"
-          cp "target-musl/$TARGET/release/hognet-relay" "dist/$ARTIFACT/"
+          cp "target-relay/$TARGET/release/hognet-relay" "dist/$ARTIFACT/"
           tar -C dist -czf "dist/$ARTIFACT.tar.gz" "$ARTIFACT"
 
       - name: Upload relay artifact
@@ -295,7 +287,7 @@ jobs:
       - build-linux
       - build-windows
       - build-android
-      - build-relay-linux-musl
+      - build-relay-linux
     permissions:
       contents: write
     steps:

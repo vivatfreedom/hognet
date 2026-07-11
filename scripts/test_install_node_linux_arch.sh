@@ -29,10 +29,10 @@ assert_unsupported() {
   fi
 }
 
-assert_asset Linux x86_64 hognet-relay-x86_64-unknown-linux-musl.tar.gz
-assert_asset Linux amd64 hognet-relay-x86_64-unknown-linux-musl.tar.gz
-assert_asset Linux aarch64 hognet-relay-aarch64-unknown-linux-musl.tar.gz
-assert_asset Linux arm64 hognet-relay-aarch64-unknown-linux-musl.tar.gz
+assert_asset Linux x86_64 hognet-relay-x86_64-unknown-linux-gnu.tar.gz
+assert_asset Linux amd64 hognet-relay-x86_64-unknown-linux-gnu.tar.gz
+assert_asset Linux aarch64 hognet-relay-aarch64-unknown-linux-gnu.tar.gz
+assert_asset Linux arm64 hognet-relay-aarch64-unknown-linux-gnu.tar.gz
 assert_unsupported Linux armv7l
 assert_unsupported Darwin arm64
 

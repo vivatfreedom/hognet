@@ -3,7 +3,8 @@
 This guide describes a manual Linux deployment behind an HTTPS reverse proxy. Use it when you do not
 want the quick installer, need to inspect each step, or are adapting the node to a custom host.
 
-For the short path, use the [quickstart](quickstart.md).
+For the short path, use the [quickstart](quickstart.md). For container deployments, use the
+[Docker guide](docker.md).
 
 ## Target Layout
 
@@ -60,10 +61,11 @@ The binary is:
 target/release/hognet-relay
 ```
 
-For release deployments, prefer the musl release asset when available:
+For release deployments, prefer the release asset for your server architecture:
 
 ```text
-hognet-relay-x86_64-unknown-linux-musl.tar.gz
+hognet-relay-x86_64-unknown-linux-gnu.tar.gz
+hognet-relay-aarch64-unknown-linux-gnu.tar.gz
 ```
 
 ## Install Directories

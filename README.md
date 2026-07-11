@@ -127,7 +127,10 @@ repository compatibility. A node may advertise mailbox, relay-forwarding, rendez
 and call-relay capabilities.
 
 Node operators store encrypted payloads only. Clients verify signed descriptors and decide locally
-which nodes to use. See [Node Quickstart](docs-site/docs/node-operator/quickstart.md),
+which nodes to use. Nodes can run from Linux release binaries or the multi-arch Docker image
+`ghcr.io/vivatfreedom/hognet-node`, including ARM64 hosts such as Raspberry Pi 4/5 with a 64-bit OS.
+See [Node Quickstart](docs-site/docs/node-operator/quickstart.md),
+[Docker](docs-site/docs/node-operator/docker.md),
 [Deploy a Network Node](docs-site/docs/node-operator/deploy-network-node.md),
 [Configuration](docs-site/docs/node-operator/configuration.md), and
 [Call Relay and TURN](docs-site/docs/node-operator/call-relay-turn.md).

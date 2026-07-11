@@ -37,6 +37,9 @@ If you want to host your own infrastructure, start with the
 [node quickstart](../node-operator/quickstart.md). It installs the network node binary, creates a
 systemd service, and prints the endpoint you can add in the client.
 
+If you already use containers or run a Raspberry Pi with a 64-bit OS, the
+[Docker guide](../node-operator/docker.md) is usually the shortest path.
+
 For a manual production setup with reverse proxy, TLS, configuration, and troubleshooting notes, use
 [Deploy a Network Node](../node-operator/deploy-network-node.md).
 

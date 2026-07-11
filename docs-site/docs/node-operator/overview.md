@@ -64,10 +64,14 @@ You are not responsible for:
 
 ## Start Here
 
-Use the [quickstart](quickstart.md) for a one-command install path on a Linux x86_64 server.
+Use the [quickstart](quickstart.md) for a one-command install path on a Linux `x86_64` or
+`arm64`/`aarch64` server.
 
 Use [manual deployment](deploy-network-node.md) if you want to build from source, customize systemd,
-or install on a platform that does not have a release asset yet.
+or inspect every step.
+
+Use [Docker](docker.md) if you already operate containers or want a simple multi-arch path for
+`linux/amd64` and `linux/arm64` hosts such as a Raspberry Pi running a 64-bit OS.
 
 Use [configuration](configuration.md) when changing limits, storage paths, logging, or public
 endpoints.

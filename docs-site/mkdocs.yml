@@ -75,6 +75,7 @@ nav:
   - Node Operators:
       - Overview: node-operator/overview.md
       - Quickstart: node-operator/quickstart.md
+      - Docker: node-operator/docker.md
       - Deploy a Network Node: node-operator/deploy-network-node.md
       - Configuration: node-operator/configuration.md
       - Call Relay and TURN: node-operator/call-relay-turn.md

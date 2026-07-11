@@ -49,6 +49,21 @@ and publishes HTTPS endpoints in the descriptor.
 | `logs` | object | Tracing filter and output format. |
 | `call_relay` | object | Optional WebRTC media relay / TURN configuration. Disabled by default. |
 
+## Docker Paths
+
+The Docker image uses the same config shape, but different default paths:
+
+```text
+Config: /etc/hognet-node/config.json
+Data:   /data
+DB:     /data/hognet-relay.sqlite3
+Listen: 0.0.0.0:8984
+```
+
+When the config file is missing, the container entrypoint writes one from environment variables.
+Set `HOGNET_PUBLIC_ENDPOINT=https://node.example.com` and mount `/data` as a persistent volume.
+See [Docker](docker.md) for the full container flow.
+
 ## Endpoint Rules
 
 `public_endpoints` should contain the exact base URLs clients use:

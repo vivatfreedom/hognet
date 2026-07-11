@@ -86,6 +86,10 @@ class LocalHognetNotificationService implements HognetNotificationService {
 
   static const _channelId = 'hognet_messages';
   static const _channelName = 'HOGNET messages';
+  static const _windowsAppName = 'HOGNET';
+  static const _windowsAppUserModelId = 'org.hognet.client';
+  static const _windowsNotificationGuid =
+      'ce4f6627-0c30-4f20-8c16-c5a9895fdf7d';
   static const _maxThreadPreviewLines = 5;
 
   final FlutterLocalNotificationsPlugin _plugin;
@@ -100,20 +104,7 @@ class LocalHognetNotificationService implements HognetNotificationService {
       return;
     }
 
-    const settings = InitializationSettings(
-      android: AndroidInitializationSettings('launch_logo'),
-      iOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-      macOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-      linux: LinuxInitializationSettings(defaultActionName: 'Open chat'),
-    );
+    final settings = hognetNotificationInitializationSettings();
 
     try {
       await _plugin.initialize(
@@ -187,33 +178,9 @@ class LocalHognetNotificationService implements HognetNotificationService {
         id: notificationId,
         title: notification.title,
         body: notification.body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: 'Incoming HOGNET chat messages',
-            category: AndroidNotificationCategory.message,
-            importance: Importance.high,
-            priority: Priority.high,
-            groupKey: 'hognet.message.${notification.contactUserId}',
-            number: notification.unreadCount,
-            styleInformation: _androidStyle(notification, previewLines),
-          ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-            threadIdentifier: notification.contactUserId,
-          ),
-          macOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-            threadIdentifier: notification.contactUserId,
-          ),
-          linux: LinuxNotificationDetails(
-            category: LinuxNotificationCategory.imReceived,
-          ),
+        notificationDetails: hognetMessageNotificationDetails(
+          notification,
+          previewLines,
         ),
         payload: notification.target.toPayload(),
       );
@@ -260,23 +227,98 @@ class LocalHognetNotificationService implements HognetNotificationService {
     return List.unmodifiable(previewLines);
   }
 
-  StyleInformation? _androidStyle(
-    HognetMessageNotification notification,
-    List<String> previewLines,
-  ) {
-    if (notification.unreadCount <= 1 && previewLines.length <= 1) {
-      return null;
-    }
-
-    return InboxStyleInformation(
-      previewLines,
-      contentTitle: notification.title,
-      summaryText: notification.threadSummary,
-    );
-  }
-
   int _notificationId(String contactUserId) =>
       _stableNotificationId([contactUserId]);
+}
+
+InitializationSettings hognetNotificationInitializationSettings() {
+  return InitializationSettings(
+    android: AndroidInitializationSettings('launch_logo'),
+    iOS: DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    ),
+    macOS: DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    ),
+    linux: LinuxInitializationSettings(defaultActionName: 'Open chat'),
+    windows: WindowsInitializationSettings(
+      appName: LocalHognetNotificationService._windowsAppName,
+      appUserModelId: LocalHognetNotificationService._windowsAppUserModelId,
+      guid: LocalHognetNotificationService._windowsNotificationGuid,
+    ),
+  );
+}
+
+NotificationDetails hognetMessageNotificationDetails(
+  HognetMessageNotification notification,
+  List<String> previewLines,
+) {
+  return NotificationDetails(
+    android: _androidNotificationDetails(notification, previewLines),
+    iOS: _darwinNotificationDetails(notification),
+    macOS: _darwinNotificationDetails(notification),
+    linux: _linuxNotificationDetails(),
+    windows: _windowsNotificationDetails(),
+  );
+}
+
+AndroidNotificationDetails _androidNotificationDetails(
+  HognetMessageNotification notification,
+  List<String> previewLines,
+) {
+  return AndroidNotificationDetails(
+    LocalHognetNotificationService._channelId,
+    LocalHognetNotificationService._channelName,
+    channelDescription: 'Incoming HOGNET chat messages',
+    category: AndroidNotificationCategory.message,
+    importance: Importance.high,
+    priority: Priority.high,
+    groupKey: 'hognet.message.${notification.contactUserId}',
+    number: notification.unreadCount,
+    styleInformation: _androidStyle(notification, previewLines),
+  );
+}
+
+DarwinNotificationDetails _darwinNotificationDetails(
+  HognetMessageNotification notification,
+) {
+  return DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+    threadIdentifier: notification.contactUserId,
+  );
+}
+
+LinuxNotificationDetails _linuxNotificationDetails() {
+  return LinuxNotificationDetails(
+    category: LinuxNotificationCategory.imReceived,
+  );
+}
+
+WindowsNotificationDetails _windowsNotificationDetails() {
+  return const WindowsNotificationDetails(
+    duration: WindowsNotificationDuration.short,
+  );
+}
+
+StyleInformation? _androidStyle(
+  HognetMessageNotification notification,
+  List<String> previewLines,
+) {
+  if (notification.unreadCount <= 1 && previewLines.length <= 1) {
+    return null;
+  }
+
+  return InboxStyleInformation(
+    previewLines,
+    contentTitle: notification.title,
+    summaryText: notification.threadSummary,
+  );
 }
 
 int notificationIdForMessage(

@@ -82,6 +82,29 @@ void main() {
       ]);
     },
   );
+
+  test(
+    'Windows showFileInFolder passes selector and path as separate arguments',
+    () async {
+      final runner = _FakeFileDownloadProcessRunner();
+      final service = PathProviderFileDownloadService(
+        platform: const _FakeFileDownloadHostPlatform(
+          windows: true,
+          pathSeparator: r'\',
+        ),
+        processRunner: runner,
+      );
+
+      await service.showFileInFolder(r'C:\Users\Alice\Downloads\photo 1.jpg');
+
+      expect(runner.commands, [
+        _ProcessCommand('explorer.exe', [
+          '/select,',
+          r'C:\Users\Alice\Downloads\photo 1.jpg',
+        ]),
+      ]);
+    },
+  );
 }
 
 class _FakeDownloadFolderClient implements DownloadFolderClient {
@@ -110,13 +133,16 @@ class _FakeFileDownloadHostPlatform implements FileDownloadHostPlatform {
   const _FakeFileDownloadHostPlatform({
     this.android = false,
     this.linux = false,
+    this.windows = false,
+    this.pathSeparator = '/',
   });
 
   final bool android;
   final bool linux;
+  final bool windows;
 
   @override
-  String get pathSeparator => '/';
+  final String pathSeparator;
 
   @override
   bool get isAndroid => android;
@@ -128,7 +154,7 @@ class _FakeFileDownloadHostPlatform implements FileDownloadHostPlatform {
   bool get isMacOS => false;
 
   @override
-  bool get isWindows => false;
+  bool get isWindows => windows;
 }
 
 class _FakeFileDownloadProcessRunner implements FileDownloadProcessRunner {

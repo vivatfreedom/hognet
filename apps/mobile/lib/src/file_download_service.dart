@@ -220,7 +220,7 @@ class PathProviderFileDownloadService implements FileDownloadService {
     }
 
     if (_platform.isWindows) {
-      return _processRunner.run('explorer.exe', ['/select,$path']);
+      return _processRunner.run('explorer.exe', ['/select,', path]);
     }
 
     if (_platform.isLinux) {

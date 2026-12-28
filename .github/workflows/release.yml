@@ -42,6 +42,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.44.2"
           cache: true
 
       - name: Flutter pub get
@@ -81,6 +82,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.44.2"
           cache: true
 
       - name: Flutter pub get
@@ -154,6 +156,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.44.2"
           cache: true
 
       - name: Accept Android SDK licenses
@@ -228,7 +231,7 @@ jobs:
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             artifact: hognet-relay-x86_64-unknown-linux-gnu
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
@@ -283,6 +286,8 @@ jobs:
   build-node-docker:
     name: Build Node Docker image
     runs-on: ubuntu-latest
+    needs:
+      - build-relay-linux
     permissions:
       contents: read
       packages: write
@@ -312,11 +317,28 @@ jobs:
             type=ref,event=tag
             type=raw,value=latest
 
+      - name: Download relay binaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: hognet-relay-*
+          path: dist/relay-artifacts
+          merge-multiple: true
+
+      - name: Stage multi-arch relay binaries
+        run: |
+          mkdir -p dist/docker-bin/amd64 dist/docker-bin/arm64
+          tar -xzf dist/relay-artifacts/hognet-relay-x86_64-unknown-linux-gnu.tar.gz \
+            -C dist/docker-bin/amd64 --strip-components=1
+          tar -xzf dist/relay-artifacts/hognet-relay-aarch64-unknown-linux-gnu.tar.gz \
+            -C dist/docker-bin/arm64 --strip-components=1
+          test -x dist/docker-bin/amd64/hognet-relay
+          test -x dist/docker-bin/arm64/hognet-relay
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/node/Dockerfile
+          file: docker/node/Dockerfile.release
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

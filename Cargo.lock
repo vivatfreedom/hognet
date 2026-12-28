@@ -1190,6 +1190,7 @@ dependencies = [
  "base64",
  "bytes",
  "clap",
+ "futures-util",
  "hex",
  "hognet-crypto",
  "hognet-identity",

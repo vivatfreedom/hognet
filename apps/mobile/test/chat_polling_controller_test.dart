@@ -17,6 +17,7 @@ void main() {
     void Function(List<String> messageIds)? onLoadByIds,
     bool Function()? canMarkConversationRead,
     ConversationReadMarker? markConversationRead,
+    bool Function()? isPushActive,
   }) {
     return ChatPollingController(
       localUserId: 'user:local',
@@ -36,6 +37,7 @@ void main() {
           markConversationRead ?? _ignoreConversationRead,
       sendMessage: (_, _, {replyToMessageId}) => throw UnimplementedError(),
       retryMessage: (_, _) => throw UnimplementedError(),
+      isPushActive: isPushActive,
     );
   }
 
@@ -466,6 +468,32 @@ void main() {
     await controller.markLoadedIncomingMessagesRead();
 
     expect(markedReadAt, const [10]);
+  });
+
+  test('start skips periodic polling when push is active and resumes on fallback',
+      () async {
+    var pushActive = true;
+    var loadCount = 0;
+    final controller = createController(
+      page: const [original],
+      onLoadPage: () => loadCount += 1,
+      isPushActive: () => pushActive,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.start();
+    expect(loadCount, 1);
+
+    await Future<void>.delayed(
+      ChatPollingController.pollInterval + const Duration(milliseconds: 200),
+    );
+    expect(loadCount, 1);
+
+    pushActive = false;
+    await Future<void>.delayed(
+      ChatPollingController.pollInterval + const Duration(milliseconds: 200),
+    );
+    expect(loadCount, greaterThanOrEqualTo(2));
   });
 }
 

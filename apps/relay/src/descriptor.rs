@@ -308,6 +308,7 @@ fn node_capabilities(capabilities: &[String]) -> BTreeSet<NodeCapability> {
         .iter()
         .map(|capability| match capability.as_str() {
             "mailbox" => NodeCapability::Mailbox,
+            "mailbox-stream" | "mailbox_stream" => NodeCapability::MailboxStream,
             "rendezvous" => NodeCapability::Rendezvous,
             "relay-forward" => NodeCapability::RelayForward,
             "blob-store" => NodeCapability::BlobStore,

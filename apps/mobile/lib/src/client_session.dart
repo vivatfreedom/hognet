@@ -17,6 +17,7 @@ import 'calls/call_models.dart';
 import 'calls/call_sound_service.dart';
 import 'calls/call_wake_lock_service.dart';
 import 'calls/call_webrtc_adapter.dart';
+import 'chat/mailbox_sync_coordinator.dart';
 import 'chat/online_presence_controller.dart';
 import 'clipboard_attachment_service.dart';
 import 'file_download_service.dart';
@@ -125,10 +126,19 @@ class _ClientSessionState extends State<ClientSession>
   String? _pendingCreatedExportBundle;
   String? _status;
   String? _error;
-  Timer? _mailboxSyncTimer;
   Timer? _relayRefreshTimer;
   Timer? _statusTimer;
   bool _isMailboxSyncing = false;
+  bool _pendingMailboxSync = false;
+  bool _pendingMailboxSyncRefreshActiveChat = false;
+  late final MailboxSyncCoordinator _mailboxSyncCoordinator =
+      MailboxSyncCoordinator(
+        openStream: (streamId) =>
+            widget.api.watchMailboxStream(streamId: streamId),
+        cancelStream: (streamId) =>
+            widget.api.cancelMailboxStream(streamId: streamId),
+        onSync: _syncMailbox,
+      );
   bool _isRelayRefreshing = false;
   int _chatReloadRevision = 0;
   HognetNotificationTarget? _notificationTarget;
@@ -2300,14 +2310,11 @@ class _ClientSessionState extends State<ClientSession>
     if (_identity == null ||
         _pendingCreatedExportBundle != null ||
         !_isBootstrapped ||
-        _mailboxSyncTimer != null) {
+        _mailboxSyncCoordinator.isRunning) {
       return;
     }
 
-    unawaited(_syncMailbox());
-    _mailboxSyncTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      unawaited(_syncMailbox());
-    });
+    _mailboxSyncCoordinator.start();
     unawaited(_applyForegroundMailboxSetting());
   }
 
@@ -2325,9 +2332,10 @@ class _ClientSessionState extends State<ClientSession>
   }
 
   void _stopMailboxSync() {
-    _mailboxSyncTimer?.cancel();
-    _mailboxSyncTimer = null;
+    _mailboxSyncCoordinator.stop();
     _isMailboxSyncing = false;
+    _pendingMailboxSync = false;
+    _pendingMailboxSyncRefreshActiveChat = false;
   }
 
   void _stopRelayRefresh() {
@@ -2458,7 +2466,15 @@ class _ClientSessionState extends State<ClientSession>
   }
 
   Future<void> _syncMailbox({bool refreshActiveChat = true}) async {
-    if (_isMailboxSyncing || _identity == null || !_isBootstrapped) {
+    if (_identity == null || !_isBootstrapped) {
+      return;
+    }
+
+    if (_isMailboxSyncing) {
+      _pendingMailboxSync = true;
+      if (refreshActiveChat) {
+        _pendingMailboxSyncRefreshActiveChat = true;
+      }
       return;
     }
 
@@ -2498,6 +2514,12 @@ class _ClientSessionState extends State<ClientSession>
       // Background sync is best-effort; selected chats surface explicit errors.
     } finally {
       _isMailboxSyncing = false;
+      if (_pendingMailboxSync && mounted && _identity != null && _isBootstrapped) {
+        final shouldRefresh = _pendingMailboxSyncRefreshActiveChat;
+        _pendingMailboxSync = false;
+        _pendingMailboxSyncRefreshActiveChat = false;
+        unawaited(_syncMailbox(refreshActiveChat: shouldRefresh));
+      }
     }
   }
 
@@ -2890,7 +2912,7 @@ class _ClientSessionState extends State<ClientSession>
     unawaited(widget.androidShareIntentService.dispose());
     widget.foregroundMailboxService.setSyncRequestHandler(null);
     widget.foregroundMailboxService.dispose();
-    _stopMailboxSync();
+    _mailboxSyncCoordinator.dispose();
     _stopRelayRefresh();
     _cancelStatusTimer();
     super.dispose();
@@ -2953,6 +2975,7 @@ class _ClientSessionState extends State<ClientSession>
                     : _openVoiceCall,
                 onShareContactInChat: _shareContactInChat,
                 chatReloadRevision: _chatReloadRevision,
+                isMailboxPushActive: () => _mailboxSyncCoordinator.isPushActive,
                 onActiveContactChanged: _setActiveContact,
                 notificationTarget: _notificationTarget,
                 onNotificationTargetHandled: _markNotificationTargetHandled,

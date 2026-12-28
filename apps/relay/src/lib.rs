@@ -31,6 +31,7 @@ pub mod descriptor;
 pub mod error;
 pub mod identity;
 pub mod mailbox;
+pub mod mailbox_stream;
 pub mod rate_limit;
 pub mod relay;
 pub mod rendezvous;
@@ -112,6 +113,7 @@ pub fn app_with_node(node: RelayNode) -> Router {
             post(send_message).layer(DefaultBodyLimit::max(max_message_body_bytes)),
         )
         .route("/v1/mailbox/{user_id}", get(fetch_mailbox))
+        .route("/v1/mailbox/{user_id}/stream", get(stream_mailbox))
         .route(
             "/v1/mailbox/{user_id}/ack",
             post(ack_mailbox).layer(DefaultBodyLimit::max(max_message_body_bytes)),
@@ -218,6 +220,8 @@ pub struct RelayNode {
     descriptor: descriptor::RelayDescriptorManager,
     stats: stats::RelayStatsState,
     services: RelayServices,
+    mailbox_notifier: mailbox_stream::MailboxNotifier,
+    stream_keep_alive: Duration,
     call_relay_backend: Arc<dyn call_relay::backend::CallRelayBackend>,
     call_relay_credential_limiter: call_relay::credentials::CallRelayCredentialRateLimiter,
 }
@@ -324,6 +328,8 @@ impl RelayNode {
                 mailbox: mailbox::Mailbox::default(),
                 blob: LazyMemoryBlobServices::new(development_blob_limits()),
             },
+            mailbox_notifier: mailbox_stream::MailboxNotifier::default(),
+            stream_keep_alive: mailbox_stream::DEFAULT_KEEP_ALIVE_INTERVAL,
             call_relay_backend: Arc::new(call_relay::backend::DisabledBackend),
             call_relay_credential_limiter:
                 call_relay::credentials::CallRelayCredentialRateLimiter::default(),
@@ -354,6 +360,8 @@ impl RelayNode {
                 store,
                 auth_max_ttl: config.auth_max_ttl,
             },
+            mailbox_notifier: mailbox_stream::MailboxNotifier::default(),
+            stream_keep_alive: mailbox_stream::DEFAULT_KEEP_ALIVE_INTERVAL,
             call_relay_backend,
             call_relay_credential_limiter:
                 call_relay::credentials::CallRelayCredentialRateLimiter::default(),
@@ -378,6 +386,15 @@ impl RelayNode {
 
     pub fn max_message_body_bytes(&self) -> usize {
         self.stats.config.max_body_bytes
+    }
+
+    pub fn with_stream_keep_alive(mut self, interval: Duration) -> Self {
+        self.stream_keep_alive = interval;
+        self
+    }
+
+    pub fn active_mailbox_stream_count(&self, user_id: &UserId) -> usize {
+        self.mailbox_notifier.active_subscriber_count(user_id)
     }
 
     fn max_blob_chunk_body_bytes(&self) -> usize {
@@ -654,6 +671,7 @@ async fn send_message(
     let message: Versioned<MessageSend> =
         serde_json::from_slice(&body).map_err(|_| error::RelayError::BadRequest)?;
     let message_id = message.payload.message_id.clone();
+    let recipient = message.payload.recipient.clone();
 
     let received_at = now();
 
@@ -667,6 +685,8 @@ async fn send_message(
     })
     .await?;
     node.enqueue_message(message, received_at).await?;
+    node.mailbox_notifier
+        .notify(&recipient, message_id.clone(), received_at);
 
     Ok(Json(Versioned::current(MessageAck {
         message_id,
@@ -698,6 +718,44 @@ async fn fetch_mailbox(
         recipient: recipient.clone(),
         messages: node.list_mailbox(&recipient, fetched_at).await?,
     })))
+}
+
+async fn stream_mailbox(
+    State(node): State<RelayNode>,
+    Path(user_id): Path<String>,
+    headers: HeaderMap,
+    OriginalUri(original_uri): OriginalUri,
+) -> Result<Response, error::RelayError> {
+    let recipient = UserId(user_id);
+    let connected_at = now();
+
+    node.verify_auth(auth::RelayAuthRequest {
+        headers: &headers,
+        expected_user_id: &recipient,
+        method: "GET",
+        path: original_uri.path(),
+        body: &[],
+        now: connected_at,
+    })
+    .await?;
+
+    // Subscribe before reading the mailbox so messages arriving concurrently cannot be missed.
+    let subscription = node
+        .mailbox_notifier
+        .subscribe(&recipient)
+        .map_err(|_| error::RelayError::TooManyRequests)?;
+    let has_pending_messages = !node
+        .list_mailbox(&recipient, connected_at)
+        .await?
+        .is_empty();
+
+    Ok(mailbox_stream::build_sse_response(
+        recipient,
+        subscription,
+        has_pending_messages,
+        connected_at,
+        node.stream_keep_alive,
+    ))
 }
 
 async fn ack_mailbox(
@@ -933,6 +991,7 @@ pub fn node_capabilities() -> Vec<String> {
         relay::CAPABILITY.to_owned(),
         rendezvous::CAPABILITY.to_owned(),
         mailbox::CAPABILITY.to_owned(),
+        mailbox_stream::CAPABILITY.to_owned(),
         blob_store::CAPABILITY.to_owned(),
     ]
 }

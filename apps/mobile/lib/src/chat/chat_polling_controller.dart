@@ -52,6 +52,7 @@ class ChatPollingController {
     this.markConversationRead = _ignoreConversationRead,
     required this.sendMessage,
     required this.retryMessage,
+    this.isPushActive,
   });
 
   static const pollInterval = Duration(seconds: 5);
@@ -65,6 +66,7 @@ class ChatPollingController {
   final ConversationReadMarker markConversationRead;
   final LocalChatMessageSender sendMessage;
   final ChatMessageRetrier retryMessage;
+  final bool Function()? isPushActive;
   final _changes = StreamController<void>.broadcast();
 
   Timer? _timer;
@@ -121,6 +123,9 @@ class ChatPollingController {
     }
 
     _timer ??= Timer.periodic(pollInterval, (_) {
+      if (isPushActive?.call() == true) {
+        return;
+      }
       unawaited(pollNewer());
     });
   }

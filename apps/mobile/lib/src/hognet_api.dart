@@ -214,6 +214,10 @@ abstract class HognetApi {
 
   Future<MailboxSyncSummary> syncMailbox({required int nowMillis});
 
+  Stream<MailboxStreamEvent> watchMailboxStream({required String streamId});
+
+  Future<void> cancelMailboxStream({required String streamId});
+
   Future<CallSessionSummary> startVoiceCall({
     required String contactUserId,
     required int nowMillis,
@@ -941,6 +945,26 @@ class FileUploadTask {
   final FileTransferSummary transfer;
   final Stream<FileUploadProgress> progress;
   final Future<void> Function() cancel;
+}
+
+class MailboxStreamEvent {
+  const MailboxStreamEvent({
+    required this.kind,
+    required this.activeStreamCount,
+    required this.totalEndpointCount,
+    required this.allEndpointsStreaming,
+    this.endpoint,
+    this.messageId,
+    this.receivedAtMillis,
+  });
+
+  final String kind;
+  final int activeStreamCount;
+  final int totalEndpointCount;
+  final bool allEndpointsStreaming;
+  final String? endpoint;
+  final String? messageId;
+  final int? receivedAtMillis;
 }
 
 class MailboxSyncSummary {
@@ -1681,6 +1705,28 @@ class RustHognetApi implements HognetApi {
           .map(_callSignalApplySummary)
           .toList(growable: false),
     );
+  }
+
+  @override
+  Stream<MailboxStreamEvent> watchMailboxStream({required String streamId}) {
+    return rust_api
+        .watchMailboxStream(databasePath: databasePath, streamId: streamId)
+        .map(
+          (event) => MailboxStreamEvent(
+            kind: event.kind,
+            activeStreamCount: event.activeStreamCount.toInt(),
+            totalEndpointCount: event.totalEndpointCount.toInt(),
+            allEndpointsStreaming: event.allEndpointsStreaming,
+            endpoint: event.endpoint,
+            messageId: event.messageId,
+            receivedAtMillis: event.receivedAtMillis?.toInt(),
+          ),
+        );
+  }
+
+  @override
+  Future<void> cancelMailboxStream({required String streamId}) async {
+    await rust_api.cancelMailboxStream(streamId: streamId);
   }
 
   @override

@@ -220,6 +220,14 @@ server {
 The node does not currently use forwarded headers for rate limiting. This is why the sample config
 keeps `rate_limit_per_minute` at `0` behind a reverse proxy.
 
+#### SSE Push Stream Notes
+
+Clients use `GET /v1/mailbox/{user_id}/stream` (Server-Sent Events) for instant wake-ups when new
+messages arrive. The node returns `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and sends
+keep-alive comments every 25 seconds. Nginx honors `X-Accel-Buffering: no` automatically; if your
+proxy strips or overrides it, add a dedicated location with `proxy_buffering off;` and a longer
+`proxy_read_timeout`.
+
 ## Health Check
 
 After the reverse proxy is configured:

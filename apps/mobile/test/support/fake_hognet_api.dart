@@ -46,6 +46,10 @@ class FakeHognetApi implements HognetApi {
   int searchMessagesAcrossConversationsCount = 0;
   int listAutoDownloadFileTransfersCount = 0;
   int syncMailboxCount = 0;
+  final StreamController<MailboxStreamEvent> mailboxStreamController =
+      StreamController<MailboxStreamEvent>.broadcast();
+  final List<String> startedMailboxStreamIds = [];
+  final List<String> cancelledMailboxStreamIds = [];
   final List<String> callCommandLog = [];
   final List<FakeSentCallSdp> sentCallOffers = [];
   final List<FakeSentCallSdp> sentCallAnswers = [];
@@ -1471,6 +1475,17 @@ class FakeHognetApi implements HognetApi {
     }
 
     return syncMailboxSummaryToReturn;
+  }
+
+  @override
+  Stream<MailboxStreamEvent> watchMailboxStream({required String streamId}) {
+    startedMailboxStreamIds.add(streamId);
+    return mailboxStreamController.stream;
+  }
+
+  @override
+  Future<void> cancelMailboxStream({required String streamId}) async {
+    cancelledMailboxStreamIds.add(streamId);
   }
 
   void clearCallCommandLog() {

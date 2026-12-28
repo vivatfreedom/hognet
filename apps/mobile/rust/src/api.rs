@@ -13,6 +13,9 @@ static ACTIVE_FILE_DOWNLOADS: OnceLock<
 > = OnceLock::new();
 static ACTIVE_FILE_UPLOADS: OnceLock<Mutex<HashMap<String, hognet_sdk::FileUploadCancelToken>>> =
     OnceLock::new();
+static ACTIVE_MAILBOX_STREAMS: OnceLock<
+    Mutex<HashMap<String, hognet_sdk::MailboxStreamCancelToken>>,
+> = OnceLock::new();
 
 pub struct ClientStartupState {
     pub has_identity_vault: bool,
@@ -239,6 +242,16 @@ pub struct FileUploadProgress {
     pub total_bytes: u64,
     pub status: String,
     pub error: Option<String>,
+}
+
+pub struct MailboxStreamEvent {
+    pub kind: String,
+    pub active_stream_count: usize,
+    pub total_endpoint_count: usize,
+    pub all_endpoints_streaming: bool,
+    pub endpoint: Option<String>,
+    pub message_id: Option<String>,
+    pub received_at_millis: Option<i64>,
 }
 
 pub struct MailboxSyncSummary {
@@ -1283,6 +1296,55 @@ pub async fn get_file_transfer(
         .await
         .map(file_transfer_summary)
         .map_err(|error| error.to_string())
+}
+
+pub async fn watch_mailbox_stream(
+    database_path: String,
+    stream_id: String,
+    events: StreamSink<MailboxStreamEvent>,
+) -> Result<(), String> {
+    let identity = current_unlocked_identity()?;
+    let cancel_token = hognet_sdk::MailboxStreamCancelToken::new();
+
+    active_mailbox_streams()
+        .lock()
+        .expect("mailbox stream registry mutex poisoned")
+        .insert(stream_id.clone(), cancel_token.clone());
+
+    let result = HognetSdk::new()
+        .watch_mailbox_stream_for_identity(database_path, &identity, cancel_token, move |update| {
+            emit_mailbox_stream_event(
+                &events,
+                MailboxStreamEvent {
+                    kind: update.kind,
+                    active_stream_count: update.active_stream_count,
+                    total_endpoint_count: update.total_endpoint_count,
+                    all_endpoints_streaming: update.all_endpoints_streaming,
+                    endpoint: update.endpoint,
+                    message_id: update.message_id,
+                    received_at_millis: update.received_at_millis,
+                },
+            );
+        })
+        .await
+        .map_err(|error| error.to_string());
+
+    active_mailbox_streams()
+        .lock()
+        .expect("mailbox stream registry mutex poisoned")
+        .remove(&stream_id);
+
+    result
+}
+
+pub fn cancel_mailbox_stream(stream_id: String) {
+    if let Some(cancel_token) = active_mailbox_streams()
+        .lock()
+        .expect("mailbox stream registry mutex poisoned")
+        .remove(&stream_id)
+    {
+        cancel_token.cancel();
+    }
 }
 
 pub async fn sync_mailbox(
@@ -2331,6 +2393,11 @@ fn active_file_uploads() -> &'static Mutex<HashMap<String, hognet_sdk::FileUploa
     ACTIVE_FILE_UPLOADS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+fn active_mailbox_streams() -> &'static Mutex<HashMap<String, hognet_sdk::MailboxStreamCancelToken>>
+{
+    ACTIVE_MAILBOX_STREAMS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
 fn set_unlocked_identity(identity: LocalIdentity) {
     *unlocked_identity_cell()
         .lock()
@@ -2349,6 +2416,10 @@ fn emit_download_event(progress: &StreamSink<FileDownloadProgress>, event: FileD
 
 fn emit_upload_event(progress: &StreamSink<FileUploadProgress>, event: FileUploadProgress) {
     let _ = progress.add(event);
+}
+
+fn emit_mailbox_stream_event(events: &StreamSink<MailboxStreamEvent>, event: MailboxStreamEvent) {
+    let _ = events.add(event);
 }
 
 fn current_unlocked_identity() -> Result<LocalIdentity, String> {

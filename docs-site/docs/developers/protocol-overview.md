@@ -37,11 +37,20 @@ The current baseline delivery path is HTTP mailbox:
 ```http
 POST /v1/messages
 GET  /v1/mailbox/{user_id}
+GET  /v1/mailbox/{user_id}/stream
 POST /v1/mailbox/{user_id}/ack
 ```
 
 Payloads are encrypted before upload. The network node verifies request signatures and stores only
 encrypted envelopes.
+
+Nodes advertising the `mailbox_stream` capability (legacy string `mailbox-stream`) also expose
+`GET /v1/mailbox/{user_id}/stream`, a Server-Sent Events (SSE) wake-up stream authenticated with the
+same signed headers as `GET /v1/mailbox/{user_id}`. The node sends a `ready` event on connect, emits
+`message` events when new mailbox items arrive (or if unacknowledged items are already pending), and
+sends periodic keep-alive comments every 25 seconds. Clients still fetch, decrypt, and acknowledge
+messages over the HTTP mailbox endpoints, and automatically fall back to polling whenever a node
+does not advertise or maintain an active stream.
 
 ## Compatibility
 

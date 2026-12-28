@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `active_file_downloads`, `active_file_uploads`, `applied_call_signal_summary`, `call_end_reason_from_string`, `call_relay_credentials_summary`, `call_session_summary`, `call_signal_apply_summary`, `chat_forward_summary`, `chat_message_cursor`, `chat_message_search_cursor`, `chat_message_search_result`, `chat_message_summary`, `chat_reaction_summary`, `chat_reply_summary`, `clear_unlocked_identity`, `contact_summary`, `current_time_millis`, `current_unlocked_identity`, `emit_download_event`, `emit_upload_event`, `file_item_summary`, `file_transfer_summary`, `ice_server_summary`, `identity_summary`, `node_endpoint_summary`, `node_status_from_reachability`, `node_summary_from_relay`, `node_summary`, `relay_summary`, `set_unlocked_identity`, `transport_from_address`, `unlocked_identity_cell`, `validated_unlocked_user_id`
+// These functions are ignored because they are not marked as `pub`: `active_file_downloads`, `active_file_uploads`, `active_mailbox_streams`, `applied_call_signal_summary`, `call_end_reason_from_string`, `call_relay_credentials_summary`, `call_session_summary`, `call_signal_apply_summary`, `chat_forward_summary`, `chat_message_cursor`, `chat_message_search_cursor`, `chat_message_search_result`, `chat_message_summary`, `chat_reaction_summary`, `chat_reply_summary`, `clear_unlocked_identity`, `contact_summary`, `current_time_millis`, `current_unlocked_identity`, `emit_download_event`, `emit_mailbox_stream_event`, `emit_upload_event`, `file_item_summary`, `file_transfer_summary`, `ice_server_summary`, `identity_summary`, `node_endpoint_summary`, `node_status_from_reachability`, `node_summary_from_relay`, `node_summary`, `relay_summary`, `set_unlocked_identity`, `transport_from_address`, `unlocked_identity_cell`, `validated_unlocked_user_id`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<String> sdkVersion() => RustLib.instance.api.crateApiSdkVersion();
@@ -397,6 +397,17 @@ Future<FileTransferSummary> getFileTransfer({
   databasePath: databasePath,
   transferId: transferId,
 );
+
+Stream<MailboxStreamEvent> watchMailboxStream({
+  required String databasePath,
+  required String streamId,
+}) => RustLib.instance.api.crateApiWatchMailboxStream(
+  databasePath: databasePath,
+  streamId: streamId,
+);
+
+Future<void> cancelMailboxStream({required String streamId}) =>
+    RustLib.instance.api.crateApiCancelMailboxStream(streamId: streamId);
 
 Future<MailboxSyncSummary> syncMailbox({
   required String databasePath,
@@ -1918,6 +1929,49 @@ class InviteSummary {
           runtimeType == other.runtimeType &&
           inviterUserId == other.inviterUserId &&
           relayCount == other.relayCount;
+}
+
+class MailboxStreamEvent {
+  final String kind;
+  final BigInt activeStreamCount;
+  final BigInt totalEndpointCount;
+  final bool allEndpointsStreaming;
+  final String? endpoint;
+  final String? messageId;
+  final PlatformInt64? receivedAtMillis;
+
+  const MailboxStreamEvent({
+    required this.kind,
+    required this.activeStreamCount,
+    required this.totalEndpointCount,
+    required this.allEndpointsStreaming,
+    this.endpoint,
+    this.messageId,
+    this.receivedAtMillis,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      activeStreamCount.hashCode ^
+      totalEndpointCount.hashCode ^
+      allEndpointsStreaming.hashCode ^
+      endpoint.hashCode ^
+      messageId.hashCode ^
+      receivedAtMillis.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MailboxStreamEvent &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          activeStreamCount == other.activeStreamCount &&
+          totalEndpointCount == other.totalEndpointCount &&
+          allEndpointsStreaming == other.allEndpointsStreaming &&
+          endpoint == other.endpoint &&
+          messageId == other.messageId &&
+          receivedAtMillis == other.receivedAtMillis;
 }
 
 class MailboxSyncSummary {

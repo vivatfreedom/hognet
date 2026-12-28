@@ -177,6 +177,7 @@ pub enum NodeCapability {
     CallSfu,
     VideoSfu,
     PushGateway,
+    MailboxStream,
     Unknown(String),
 }
 
@@ -193,6 +194,7 @@ impl StringEnum for NodeCapability {
             Self::CallSfu => "call_sfu",
             Self::VideoSfu => "video_sfu",
             Self::PushGateway => "push_gateway",
+            Self::MailboxStream => "mailbox_stream",
             Self::Unknown(value) => value,
         }
     }
@@ -209,6 +211,7 @@ impl StringEnum for NodeCapability {
             "call_sfu" => Self::CallSfu,
             "video_sfu" => Self::VideoSfu,
             "push_gateway" => Self::PushGateway,
+            "mailbox_stream" => Self::MailboxStream,
             _ => Self::Unknown(value),
         }
     }

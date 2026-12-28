@@ -529,6 +529,7 @@ fn node_capability_string(capability: &NodeCapability) -> String {
         NodeCapability::CallSfu => "call_sfu",
         NodeCapability::VideoSfu => "video_sfu",
         NodeCapability::PushGateway => "push_gateway",
+        NodeCapability::MailboxStream => "mailbox_stream",
         NodeCapability::Unknown(value) => return value.clone(),
     }
     .to_owned()
@@ -537,6 +538,7 @@ fn node_capability_string(capability: &NodeCapability) -> String {
 fn legacy_relay_capability_string(capability: &NodeCapability) -> String {
     match capability {
         NodeCapability::Mailbox => "mailbox",
+        NodeCapability::MailboxStream => "mailbox-stream",
         NodeCapability::Rendezvous => "rendezvous",
         NodeCapability::RelayForward => "relay-forward",
         NodeCapability::BlobStore => "blob-store",

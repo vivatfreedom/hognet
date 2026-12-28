@@ -74,6 +74,7 @@ class MainShellScreen extends StatefulWidget {
     required this.onStartVoiceCall,
     required this.onShareContactInChat,
     required this.chatReloadRevision,
+    this.isMailboxPushActive,
     required this.onActiveContactChanged,
     this.notificationTarget,
     required this.onNotificationTargetHandled,
@@ -167,6 +168,7 @@ class MainShellScreen extends StatefulWidget {
   final Future<void> Function(ContactSummary contact)? onStartVoiceCall;
   final Future<void> Function(ContactSummary recipient) onShareContactInChat;
   final int chatReloadRevision;
+  final bool Function()? isMailboxPushActive;
   final ValueChanged<String?> onActiveContactChanged;
   final HognetNotificationTarget? notificationTarget;
   final VoidCallback onNotificationTargetHandled;
@@ -864,6 +866,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
         captureComposerKeyboard: !_isSearchOpen,
         onBack: onBack,
         reloadRevision: widget.chatReloadRevision,
+        isMailboxPushActive: widget.isMailboxPushActive,
         onPreviewContactCode: widget.onPreviewContactCode,
         onAddContactCode: widget.onAddContactCode,
         highlightedMessageId: _highlightedMessageId,

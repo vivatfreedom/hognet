@@ -11,6 +11,7 @@ axum.workspace = true
 base64.workspace = true
 bytes.workspace = true
 clap.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hex.workspace = true
 hognet-crypto.workspace = true
 hognet-identity.workspace = true

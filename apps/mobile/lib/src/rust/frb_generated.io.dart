@@ -30,6 +30,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_StreamSink_file_upload_progress_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<MailboxStreamEvent>
+  dco_decode_StreamSink_mailbox_stream_event_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -233,6 +237,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RelaySummary> dco_decode_list_relay_summary(dynamic raw);
 
   @protected
+  MailboxStreamEvent dco_decode_mailbox_stream_event(dynamic raw);
+
+  @protected
   MailboxSyncSummary dco_decode_mailbox_sync_summary(dynamic raw);
 
   @protected
@@ -353,6 +360,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<FileUploadProgress>
   sse_decode_StreamSink_file_upload_progress_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<MailboxStreamEvent>
+  sse_decode_StreamSink_mailbox_stream_event_Sse(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -628,6 +639,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MailboxStreamEvent sse_decode_mailbox_stream_event(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MailboxSyncSummary sse_decode_mailbox_sync_summary(
     SseDeserializer deserializer,
   );
@@ -780,6 +796,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_file_upload_progress_Sse(
     RustStreamSink<FileUploadProgress> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_mailbox_stream_event_Sse(
+    RustStreamSink<MailboxStreamEvent> self,
     SseSerializer serializer,
   );
 
@@ -1122,6 +1144,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_relay_summary(
     List<RelaySummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mailbox_stream_event(
+    MailboxStreamEvent self,
     SseSerializer serializer,
   );
 

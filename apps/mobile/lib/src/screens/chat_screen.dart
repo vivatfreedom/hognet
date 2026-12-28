@@ -129,6 +129,7 @@ class ChatScreen extends StatefulWidget {
     required this.captureComposerKeyboard,
     this.onBack,
     required this.reloadRevision,
+    this.isMailboxPushActive,
     required this.onPreviewContactCode,
     required this.onAddContactCode,
     this.highlightedMessageId,
@@ -204,6 +205,7 @@ class ChatScreen extends StatefulWidget {
   final bool captureComposerKeyboard;
   final VoidCallback? onBack;
   final int reloadRevision;
+  final bool Function()? isMailboxPushActive;
   final Future<ContactCodePreview> Function(String code) onPreviewContactCode;
   final Future<void> Function(String code) onAddContactCode;
   final String? highlightedMessageId;
@@ -782,6 +784,7 @@ class _ChatScreenState extends State<ChatScreen> {
       markConversationRead: widget.onMarkConversationRead,
       sendMessage: widget.onSendMessage,
       retryMessage: widget.onRetryMessage,
+      isPushActive: widget.isMailboxPushActive,
     );
     _pollingSubscription = _pollingController.changes.listen((_) {
       unawaited(_applyPolledMessages());

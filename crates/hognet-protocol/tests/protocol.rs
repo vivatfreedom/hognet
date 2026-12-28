@@ -13,10 +13,10 @@ use hognet_protocol::{
     MAX_INVITE_LIFETIME_MILLIS, MAX_NODE_CAPABILITIES_PER_DESCRIPTOR, MAX_NODE_DESCRIPTOR_BYTES,
     MAX_NODE_ENDPOINTS_PER_DESCRIPTOR, MAX_ROUTE_ADVERTISEMENT_BYTES,
     MAX_ROUTE_ADVERTISEMENT_CANDIDATES, MAX_ROUTE_CANDIDATE_HINT_BYTES, MAX_SDP_BYTES,
-    MailboxAcknowledge, MailboxMessages, MessageAck, MessageDeleteEvent, MessageEditContent,
-    MessageEditEvent, MessageForwardRef, MessageReactionEvent, MessageReceiptEvent,
-    MessageReplyRef, MessageSend, NodeCapability, NodeDescriptor, NodeDescriptorBundle,
-    NodeDescriptorDigest, NodeDescriptorDigestEntry, NodeDescriptorRequest,
+    MailboxAcknowledge, MailboxMessages, MailboxStreamEvent, MessageAck, MessageDeleteEvent,
+    MessageEditContent, MessageEditEvent, MessageForwardRef, MessageReactionEvent,
+    MessageReceiptEvent, MessageReplyRef, MessageSend, NodeCapability, NodeDescriptor,
+    NodeDescriptorBundle, NodeDescriptorDigest, NodeDescriptorDigestEntry, NodeDescriptorRequest,
     NodeDescriptorValidationError, NodeEndpoint, NodeServices, NodeTransport, OnlinePolicy,
     PresencePolicy, PresenceUpdate, ProfileUpdate, ProfileUpdateAck, ProtocolMessage, ReactionKind,
     RelayPoolSync, RouteAdvertisementValidationError, RouteCandidate, RouteCandidateTarget,
@@ -2300,4 +2300,56 @@ fn route_hint_query_signing_bytes_survive_hop_decrement() {
     forwarded.remaining_hops = 2;
 
     assert_eq!(query.signing_bytes(), forwarded.signing_bytes());
+}
+
+#[test]
+fn mailbox_stream_capability_and_event_round_trip() {
+    let encoded = serde_json::to_string(&NodeCapability::MailboxStream).expect("serialize");
+    assert_eq!(encoded, "\"mailbox_stream\"");
+
+    let decoded: NodeCapability = serde_json::from_str(&encoded).expect("deserialize");
+    assert_eq!(decoded, NodeCapability::MailboxStream);
+
+    let event = MailboxStreamEvent {
+        recipient: UserId("user:bob".to_owned()),
+        message_id: Some(MessageId("message:1".to_owned())),
+        received_at: Timestamp(1_700_000_000_000),
+    };
+    roundtrip_versioned(event);
+
+    let ready_event = MailboxStreamEvent {
+        recipient: UserId("user:bob".to_owned()),
+        message_id: None,
+        received_at: Timestamp(1_700_000_000_123),
+    };
+    roundtrip_versioned(ready_event);
+}
+
+#[test]
+fn node_descriptor_signs_mailbox_stream_capability() {
+    let mut capabilities = BTreeSet::new();
+    capabilities.insert(NodeCapability::Mailbox);
+    capabilities.insert(NodeCapability::MailboxStream);
+
+    let descriptor = NodeDescriptor {
+        node_id: NodeId("node:stream".to_owned()),
+        public_key: vec![1; 32],
+        endpoints: vec![NodeEndpoint {
+            endpoint_id: EndpointId("endpoint:1".to_owned()),
+            transport: NodeTransport::Https,
+            address: "https://node.example.com".to_owned(),
+            priority: 0,
+            declared_cost: 0,
+            metadata: EndpointMetadata::default(),
+        }],
+        capabilities,
+        services: NodeServices::default(),
+        issued_at: Timestamp(100),
+        expires_at: Timestamp(200),
+        signature: vec![2; 64],
+    };
+
+    let bytes = descriptor.signing_bytes();
+    let signing_text = String::from_utf8(bytes).expect("utf8 signing payload");
+    assert!(signing_text.contains("mailbox_stream"));
 }

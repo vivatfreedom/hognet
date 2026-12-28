@@ -35,6 +35,7 @@ pub mod direct_message;
 mod file_transfer;
 pub mod invite_codec;
 mod mailbox_client;
+pub mod mailbox_stream;
 pub mod node_client;
 #[allow(dead_code)]
 mod node_descriptor;
@@ -64,6 +65,7 @@ pub use file_transfer::{
     MIN_VOICE_DURATION_MILLIS, MIN_VOICE_WAVEFORM_SAMPLES, VIDEO_NOTE_THUMBNAIL_DIMENSION,
     VideoNoteMessageMetadata, VoiceMessageMetadata,
 };
+pub use mailbox_stream::{MailboxStreamCancelToken, MailboxStreamUpdate};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreateFileOfferRequest {
@@ -1921,6 +1923,22 @@ impl HognetSdk {
         updated.delivery_status = delivery_status;
 
         chat_message_summary_for_list(&storage, updated, &identity.user_id).await
+    }
+
+    pub async fn watch_mailbox_stream_for_identity(
+        &self,
+        database_path: impl AsRef<str>,
+        identity: &LocalIdentity,
+        cancel_token: MailboxStreamCancelToken,
+        on_update: impl Fn(MailboxStreamUpdate) + Send + Sync + 'static,
+    ) -> Result<(), HognetSdkError> {
+        mailbox_stream::watch_mailbox_stream_for_identity(
+            database_path.as_ref(),
+            identity,
+            cancel_token,
+            on_update,
+        )
+        .await
     }
 
     pub async fn sync_mailbox_for_identity(
@@ -4826,7 +4844,7 @@ pub(crate) async fn send_direct_message_via_any_relay(
     route_delivery::send_direct_message_via_routes(storage, identity, message, now_millis).await
 }
 
-async fn mailbox_sync_endpoints(
+pub(crate) async fn mailbox_sync_endpoints(
     storage: &SqliteStorage,
     now_millis: i64,
 ) -> Result<Vec<String>, HognetSdkError> {
@@ -4878,7 +4896,7 @@ fn push_mailbox_sync_endpoint(
     endpoints.push(endpoint);
 }
 
-fn current_time_millis() -> i64 {
+pub(crate) fn current_time_millis() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
@@ -4887,7 +4905,7 @@ fn current_time_millis() -> i64 {
         .unwrap_or(i64::MAX)
 }
 
-async fn open_storage(database_path: &str) -> Result<SqliteStorage, HognetSdkError> {
+pub(crate) async fn open_storage(database_path: &str) -> Result<SqliteStorage, HognetSdkError> {
     SqliteStorage::connect(database_path)
         .await
         .map_err(HognetSdkError::from)

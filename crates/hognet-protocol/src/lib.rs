@@ -682,6 +682,13 @@ pub struct MailboxAcknowledge {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MailboxStreamEvent {
+    pub recipient: UserId,
+    pub message_id: Option<MessageId>,
+    pub received_at: Timestamp,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RelayAuth {
     pub user_id: UserId,
     pub public_key: Vec<u8>,
